@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ODDSETAZ SPORTS | Premium Live Predictions & Real-Time Scores</title>
+    <meta name="description" content="Live football scores, exclusive predictions, and breaking sports news">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Real-time updates -->
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loader" class="loader">
+        <div class="loader-content">
+            <div class="loader-logo">ODDSETAZ</div>
+            <div class="loader-bar"><div class="loader-progress"></div></div>
+            <div class="loader-text">Loading Live Data...</div>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="admin-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="fas fa-shield-alt"></i>
+                <h2>Admin Access</h2>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="admin-username" placeholder="Username" autocomplete="off">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="admin-password" placeholder="Password">
+                    <button class="toggle-password" onclick="togglePassword('admin-password')">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+                <div id="login-error" class="error-message"></div>
+            </div>
+            <div class="modal-footer">
+                <button id="admin-cancel" class="btn-secondary">Cancel</button>
+                <button id="admin-login" class="btn-primary">Login <i class="fas fa-arrow-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard Panel -->
+    <div id="admin-panel" class="admin-panel hidden">
+        <div class="admin-sidebar">
+            <div class="admin-brand">
+                <i class="fas fa-crown"></i>
+                <span>Admin Panel</span>
+            </div>
+            <nav class="admin-nav">
+                <a href="#" class="admin-nav-item active" data-section="dashboard">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                <a href="#" class="admin-nav-item" data-section="hero">
+                    <i class="fas fa-image"></i> Hero Images
+                </a>
+                <a href="#" class="admin-nav-item" data-section="scores">
+                    <i class="fas fa-futbol"></i> Live Scores
+                </a>
+                <a href="#" class="admin-nav-item" data-section="news">
+                    <i class="fas fa-newspaper"></i> News Feed
+                </a>
+                <a href="#" class="admin-nav-item" data-section="links">
+                    <i class="fas fa-link"></i> Links
+                </a>
+                <a href="#" class="admin-nav-item" data-section="files">
+                    <i class="fas fa-folder-open"></i> Files
+                </a>
+            </nav>
+            <div class="admin-logout">
+                <button id="admin-logout-btn" class="btn-danger">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+        <div class="admin-content">
+            <!-- Dashboard Section -->
+            <div id="admin-section-dashboard" class="admin-section active">
+                <h2>Dashboard Overview</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <i class="fas fa-users"></i>
+                        <div class="stat-value" id="visitor-count">0</div>
+                        <div class="stat-label">Visitors Today</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-eye"></i>
+                        <div class="stat-value" id="page-views">0</div>
+                        <div class="stat-label">Page Views</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-clock"></i>
+                        <div class="stat-value" id="last-updated">Just now</div>
+                        <div class="stat-label">Last Updated</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-server"></i>
+                        <div class="stat-value online">Online</div>
+                        <div class="stat-label">Server Status</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hero Images Section -->
+            <div id="admin-section-hero" class="admin-section">
+                <h2>Hero Slider Images</h2>
+                <div class="upload-area" id="hero-upload-area">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>Drag & drop images here or click to browse</p>
+                    <input type="file" id="hero-image-input" accept="image/*" multiple hidden>
+                </div>
+                <div class="image-gallery" id="hero-image-gallery"></div>
+            </div>
+
+            <!-- Live Scores Section -->
+            <div id="admin-section-scores" class="admin-section">
+                <h2>Manage Live Scores</h2>
+                <div class="admin-form">
+                    <div class="form-row">
+                        <input type="text" id="match-home" placeholder="Home Team">
+                        <input type="text" id="match-away" placeholder="Away Team">
+                    </div>
+                    <div class="form-row">
+                        <input type="number" id="score-home" placeholder="Home Score" min="0">
+                        <span class="vs-separator">VS</span>
+                        <input type="number" id="score-away" placeholder="Away Score" min="0">
+                    </div>
+                    <div class="form-row">
+                        <select id="match-status">
+                            <option value="LIVE">🔴 LIVE</option>
+                            <option value="HT">⏸️ Half Time</option>
+                            <option value="FT">✅ Full Time</option>
+                            <option value="SCHEDULED">⏰ Scheduled</option>
+                        </select>
+                        <input type="text" id="match-time" placeholder="Time (e.g., 72')">
+                    </div>
+                    <button id="add-match" class="btn-primary">
+                        <i class="fas fa-plus"></i> Add Match
+                    </button>
+                </div>
+                <div id="admin-matches-list" class="admin-matches-list"></div>
+            </div>
+
+            <!-- News Section -->
+            <div id="admin-section-news" class="admin-section">
+                <h2>Manage News Feed</h2>
+                <div class="admin-form">
+                    <input type="text" id="news-title" placeholder="News Headline">
+                    <textarea id="news-content" rows="4" placeholder="News content..."></textarea>
+                    <div class="form-row">
+                        <select id="news-category">
+                            <option value="Transfer">Transfer News</option>
+                            <option value="Match Report">Match Report</option>
+                            <option value="Injury">Injury Update</option>
+                            <option value="Preview">Match Preview</option>
+                            <option value="Rumors">Rumors</option>
+                        </select>
+                        <input type="file" id="news-image-input" accept="image/*">
+                    </div>
+                    <button id="add-news" class="btn-primary">
+                        <i class="fas fa-plus"></i> Publish News
+                    </button>
+                </div>
+                <div id="admin-news-list" class="admin-news-list"></div>
+            </div>
+
+            <!-- Links Section -->
+            <div id="admin-section-links" class="admin-section">
+                <h2>Manage External Links</h2>
+                <div class="links-editor">
+                    <div class="link-group">
+                        <label>Live Matches URL</label>
+                        <input type="url" id="link-live-matches" value="https://www.sofascore.com">
+                    </div>
+                    <div class="link-group">
+                        <label>Telegram Bot URL</label>
+                        <input type="url" id="link-telegram-bot" value="https://t.me/oddsetazsportsbot">
+                    </div>
+                    <div class="link-group">
+                        <label>Telegram Channel</label>
+                        <input type="url" id="link-telegram" value="https://t.me/oddsetaz">
+                    </div>
+                    <div class="link-group">
+                        <label>Linktree Profile</label>
+                        <input type="url" id="link-linktree" value="https://linktr.ee/ODDSETAZ">
+                    </div>
+                    <button id="save-links" class="btn-primary">
+                        <i class="fas fa-save"></i> Save All Links
+                    </button>
+                </div>
+            </div>
+
+            <!-- Files Section -->
+            <div id="admin-section-files" class="admin-section">
+                <h2>File Manager</h2>
+                <div class="file-upload-area" id="file-upload-area">
+                    <i class="fas fa-upload"></i>
+                    <p>Upload any files (images, PDFs, documents)</p>
+                    <input type="file" id="file-input" multiple hidden>
+                </div>
+                <div class="file-list" id="file-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Website -->
+    <div id="main-website">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="live-ticker">
+                <span class="ticker-label"><i class="fas fa-broadcast-tower"></i> LIVE:</span>
+                <div id="live-ticker-content" class="ticker-content">
+                    <span>Loading live scores...</span>
+                </div>
+            </div>
+            <div class="top-actions">
+                <button id="refresh-data" class="btn-icon" title="Refresh Data">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <button id="admin-trigger-btn" class="btn-icon" title="Admin Login">
+                    <i class="fas fa-user-shield"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Hero Section -->
+        <header class="hero">
+            <div class="hero-slider" id="hero-slider">
+                <div class="slide active" style="background-image: linear-gradient(rgba(10,14,26,0.7), rgba(10,14,26,0.9)), url('images/hero1.jpg')">
+                    <div class="slide-content">
+                        <h1>ODDSETAZ <span class="highlight">SPORTS</span></h1>
+                        <p>Your Premium Destination for Live Matches & Expert Predictions</p>
+                    </div>
+                </div>
+                <div class="slide" style="background-image: linear-gradient(rgba(10,14,26,0.7), rgba(10,14,26,0.9)), url('images/hero2.jpg')">
+                    <div class="slide-content">
+                        <h1>LIVE <span class="highlight">SCORES</span></h1>
+                        <p>Real-time updates from matches around the world</p>
+                    </div>
+                </div>
+                <div class="slide" style="background-image: linear-gradient(rgba(10,14,26,0.7), rgba(10,14,26,0.9)), url('images/hero3.jpg')">
+                    <div class="slide-content">
+                        <h1>EXCLUSIVE <span class="highlight">PREDICTIONS</span></h1>
+                        <p>Expert analysis and winning tips</p>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-dots" id="hero-dots"></div>
+            <div class="hero-socials">
+                <a href="https://t.me/oddsetaz" target="_blank" class="social-link telegram">
+                    <i class="fab fa-telegram-plane"></i>
+                    <span>Join Telegram</span>
+                </a>
+                <a href="https://linktr.ee/ODDSETAZ" target="_blank" class="social-link linktree">
+                    <i class="fas fa-link"></i>
+                    <span>All Links</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="main-nav" id="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-futbol"></i>
+                <span>ODDSETAZ</span>
+            </div>
+            <div class="nav-links">
+                <a href="#live-scores" class="nav-link active">
+                    <i class="fas fa-broadcast-tower"></i> Live Scores
+                </a>
+                <a href="#predictions" class="nav-link">
+                    <i class="fas fa-chart-line"></i> Predictions
+                </a>
+                <a href="#embed-feed" class="nav-link">
+                    <i class="fas fa-rss"></i> Live Feed
+                </a>
+                <a href="#news" class="nav-link">
+                    <i class="fas fa-newspaper"></i> News
+                </a>
+                <a href="#contact" class="nav-link">
+                    <i class="fas fa-envelope"></i> Contact
+                </a>
+            </div>
+            <button class="nav-toggle" id="nav-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </nav>
+
+        <!-- Live Scores Section -->
+        <section id="live-scores" class="section">
+            <div class="section-header">
+                <h2><i class="fas fa-broadcast-tower"></i> Live Scores</h2>
+                <div class="section-actions">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="live">Live</button>
+                    <button class="filter-btn" data-filter="finished">Finished</button>
+                </div>
+            </div>
+            <div class="live-scores-container">
+                <div id="live-matches-grid" class="matches-grid">
+                    <!-- Live matches populated by JS -->
+                </div>
+                <div class="embed-widget">
+                    <h3><i class="fas fa-external-link-alt"></i> SofaScore Live</h3>
+                    <div class="embed-container">
+                        <iframe src="https://www.sofascore.com/embed" frameborder="0" loading="lazy" id="sofascore-embed"></iframe>
+                    </div>
+                    <a href="https://www.sofascore.com" target="_blank" class="btn-primary">
+                        <i class="fas fa-external-link-alt"></i> Open Full Live Center
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Predictions Section -->
+        <section id="predictions" class="section section-dark">
+            <div class="section-header">
+                <h2><i class="fas fa-chart-line"></i> Exclusive Predictions</h2>
+                <p class="section-subtitle">Premium insights from our expert analysts</p>
+            </div>
+            <div class="predictions-container">
+                <div class="prediction-card featured">
+                    <div class="prediction-image">
+                        <img src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=800" alt="Football">
+                    </div>
+                    <div class="prediction-content">
+                        <span class="badge hot">🔥 HOT TIP</span>
+                        <h3>Today's Best Bet</h3>
+                        <p>Get exclusive access to our highest-confidence predictions with detailed analysis.</p>
+                        <div class="prediction-stats">
+                            <div class="stat">
+                                <span class="stat-number">85%</span>
+                                <span class="stat-label">Success Rate</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-number">24h</span>
+                                <span class="stat-label">Updated</span>
+                            </div>
+                        </div>
+                        <a href="https://t.me/oddsetazsportsbot" target="_blank" class="btn-telegram">
+                            <i class="fab fa-telegram-plane"></i> Get Predictions
+                        </a>
+                    </div>
+                </div>
+                <div class="prediction-grid" id="prediction-list">
+                    <!-- Dynamic predictions -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Embedded Live Feed Section -->
+        <section id="embed-feed" class="section">
+            <div class="section-header">
+                <h2><i class="fas fa-rss"></i> Live Match Feed</h2>
+                <p class="section-subtitle">Real-time action from top leagues</p>
+            </div>
+            <div class="embed-grid">
+                <div class="embed-card">
+                    <div class="embed-header">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/thumb/f/f2/Premier_League_Logo.svg/1200px-Premier_League_Logo.svg.png" alt="Premier League" class="league-logo">
+                        <h3>Premier League</h3>
+                    </div>
+                    <div class="embed-wrapper">
+                        <iframe src="https://www.premierleague.com/matchweek" frameborder="0" loading="lazy"></iframe>
+                    </div>
+                </div>
+                <div class="embed-card">
+                    <div class="embed-header">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/UEFA_Champions_League_logo.svg/1200px-UEFA_Champions_League_logo.svg.png" alt="Champions League" class="league-logo">
+                        <h3>Champions League</h3>
+                    </div>
+                    <div class="embed-wrapper">
+                        <iframe src="https://www.uefa.com/uefachampionsleague/fixtures-results/" frameborder="0" loading="lazy"></iframe>
+                    </div>
+                </div>
+                <div class="embed-card full-width">
+                    <div class="embed-header">
+                        <i class="fas fa-futbol"></i>
+                        <h3>FlashScore Live Tracker</h3>
+                    </div>
+                    <div class="embed-wrapper large">
+                        <iframe src="https://www.flashscore.com/" frameborder="0" loading="lazy" id="flashscore-embed"></iframe>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- News Section -->
+        <section id="news" class="section section-dark">
+            <div class="section-header">
+                <h2><i class="fas fa-newspaper"></i> Breaking News</h2>
+                <div class="news-filters">
+                    <button class="news-filter active" data-category="all">All</button>
+                    <button class="news-filter" data-category="transfers">Transfers</button>
+                    <button class="news-filter" data-category="matches">Matches</button>
+                    <button class="news-filter" data-category="injuries">Injuries</button>
+                </div>
+            </div>
+            <div class="news-container">
+                <div class="news-featured" id="news-featured">
+                    <!-- Featured news -->
+                </div>
+                <div class="news-grid-custom" id="news-grid">
+                    <!-- News grid -->
+                </div>
+            </div>
+            <div class="news-sources">
+                <span>Sources:</span>
+                <a href="https://www.espn.com" target="_blank"><i class="fas fa-external-link-alt"></i> ESPN</a>
+                <a href="https://www.bbc.com/sport" target="_blank"><i class="fas fa-external-link-alt"></i> BBC Sport</a>
+                <a href="https://www.goal.com" target="_blank"><i class="fas fa-external-link-alt"></i> Goal.com</a>
+                <a href="https://www.transfermarkt.com" target="_blank"><i class="fas fa-external-link-alt"></i> Transfermarkt</a>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="section">
+            <div class="section-header">
+                <h2><i class="fas fa-envelope"></i> Get In Touch</h2>
+                <p class="section-subtitle">Connect with us for exclusive tips and updates</p>
+            </div>
+            <div class="contact-container">
+                <div class="contact-cards">
+                    <a href="https://t.me/oddsetazsportsbot" target="_blank" class="contact-card telegram-card">
+                        <div class="card-icon">
+                            <i class="fab fa-telegram-plane"></i>
+                        </div>
+                        <h3>Telegram Bot</h3>
+                        <p>Get instant predictions and tips</p>
+                        <span class="card-link">@oddsetazsportsbot <i class="fas fa-arrow-right"></i></span>
+                    </a>
+                    <a href="https://t.me/oddsetaz" target="_blank" class="contact-card telegram-card">
+                        <div class="card-icon">
+                            <i class="fab fa-telegram"></i>
+                        </div>
+                        <h3>Telegram Channel</h3>
+                        <p>Join our community for updates</p>
+                        <span class="card-link">@oddsetaz <i class="fas fa-arrow-right"></i></span>
+                    </a>
+                    <a href="https://linktr.ee/ODDSETAZ" target="_blank" class="contact-card linktree-card">
+                        <div class="card-icon">
+                            <i class="fas fa-link"></i>
+                        </div>
+                        <h3>All Links</h3>
+                        <p>Find us everywhere</p>
+                        <span class="card-link">Linktree <i class="fas fa-arrow-right"></i></span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <h3>ODDSETAZ <span>SPORTS</span></h3>
+                    <p>Premium predictions & live scores</p>
+                </div>
+                <div class="footer-links">
+                    <a href="#live-scores">Live Scores</a>
+                    <a href="#predictions">Predictions</a>
+                    <a href="#news">News</a>
+                    <a href="#contact">Contact</a>
+                </div>
+                <div class="footer-socials">
+                    <a href="https://t.me/oddsetaz" target="_blank"><i class="fab fa-telegram"></i></a>
+                    <a href="https://linktr.ee/ODDSETAZ" target="_blank"><i class="fas fa-link"></i></a>
+                </div>
+                <p class="copyright">&copy; 2026 ODDSETAZ SPORTS. All rights reserved.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
